@@ -1,0 +1,59 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useSession } from "@/lib/auth-client";
+import { api } from "@/lib/api-client";
+import type { User } from "@/types";
+
+interface SessionUser {
+  id?: string;
+  _id?: string;
+  name?: string;
+  email?: string;
+  image?: string | null;
+  role?: string;
+  businessName?: string | null;
+  subscriptionPlan?: string;
+}
+
+/**
+ * Session-user (role etc.) merged with the authoritative Express /users/me record,
+ * which re-reads role/blocked/subscription from MongoDB on every call.
+ */
+export function useCurrentUser() {
+  const { data: session, isPending } = useSession();
+  const [dbUser, setDbUser] = useState<User | null>(null);
+  const [loadingDb, setLoadingDb] = useState(false);
+  const sessionUser = (session?.user ?? null) as SessionUser | null;
+  const userId = sessionUser?.id ?? sessionUser?._id ?? null;
+
+  useEffect(() => {
+    if (!userId) {
+      setDbUser(null);
+      return;
+    }
+    let cancelled = false;
+    setLoadingDb(true);
+    api.get<User>("/users/me")
+      .then((u) => { if (!cancelled) setDbUser(u); })
+      .catch(() => { if (!cancelled) setDbUser(null); })
+      .finally(() => { if (!cancelled) setLoadingDb(false); });
+    return () => { cancelled = true; };
+  }, [userId]);
+
+  const user: User | null = dbUser ?? (
+    sessionUser
+      ? {
+          _id: userId ?? "",
+          name: sessionUser.name ?? "User",
+          email: sessionUser.email ?? "",
+          image: sessionUser.image ?? null,
+          role: (sessionUser.role as User["role"]) ?? "customer",
+          businessName: sessionUser.businessName ?? null,
+          subscriptionPlan: (sessionUser.subscriptionPlan as User["subscriptionPlan"]) ?? "free",
+        }
+      : null
+  );
+
+  return { user, sessionUser, isPending: isPending || loadingDb, isAuthenticated: Boolean(sessionUser) };
+}
