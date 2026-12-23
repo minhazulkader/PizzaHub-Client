@@ -1,0 +1,182 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Search, SlidersHorizontal, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { MenuCard } from "./menu-card";
+import { EmptyState, ErrorState, MenuGridSkeleton } from "@/components/shared/page-states";
+import { api, ApiClientError } from "@/lib/api-client";
+import { CATEGORIES } from "@/constants";
+import type { MenuListResponse } from "@/types";
+
+const SORTS = [
+  { value: "newest", label: "Newest first" },
+  { value: "price-asc", label: "Price: Low to High" },
+  { value: "price-desc", label: "Price: High to Low" },
+] as const;
+
+export function BrowseMenuClient() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  const [searchInput, setSearchInput] = useState(searchParams.get("search") ?? "");
+  const [search, setSearch] = useState(searchParams.get("search") ?? "");
+  const [category, setCategory] = useState(searchParams.get("category") ?? "all");
+  const [location, setLocation] = useState(searchParams.get("location") ?? "");
+  const [locationInput, setLocationInput] = useState(searchParams.get("location") ?? "");
+  const [sort, setSort] = useState<string>(searchParams.get("sort") ?? "newest");
+  const [page, setPage] = useState(1);
+
+  const [data, setData] = useState<MenuListResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  const queryString = useMemo(() => {
+    const params = new URLSearchParams();
+    if (search) params.set("search", search);
+    if (category !== "all") params.set("category", category);
+    if (location) params.set("location", location);
+    if (sort === "price-asc") { params.set("sortBy", "price"); params.set("sortOrder", "asc"); }
+    else if (sort === "price-desc") { params.set("sortBy", "price"); params.set("sortOrder", "desc"); }
+    else { params.set("sortBy", "createdAt"); params.set("sortOrder", "desc"); }
+    params.set("page", String(page));
+    params.set("limit", "12");
+    return params.toString();
+  }, [search, category, location, sort, page]);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const result = await api.get<MenuListResponse>(`/menu?${queryString}`, false);
+      setData(result);
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : "Failed to load the menu.");
+      setData(null);
+    } finally {
+      setLoading(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [queryString, reloadKey]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  // Reflect filters in URL (shareable, back-button friendly)
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (search) params.set("search", search);
+    if (category !== "all") params.set("category", category);
+    if (location) params.set("location", location);
+    if (sort !== "newest") params.set("sort", sort);
+    const qs = params.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  }, [search, category, location, sort, pathname, router]);
+
+  function applySearch(e: React.FormEvent) {
+    e.preventDefault();
+    setSearch(searchInput.trim());
+    setLocation(locationInput.trim());
+    setPage(1);
+  }
+
+  function clearFilters() {
+    setSearchInput(""); setSearch("");
+    setLocationInput(""); setLocation("");
+    setCategory("all"); setSort("newest"); setPage(1);
+  }
+
+  const hasFilters = Boolean(search || location || category !== "all" || sort !== "newest");
+
+  return (
+    <div>
+      <form onSubmit={applySearch} className="rounded-xl border bg-card p-4 shadow-sm" aria-label="Search and filter menu">
+        <div className="grid gap-4 md:grid-cols-[1fr_220px_220px_auto]">
+          <div className="space-y-1.5">
+            <Label htmlFor="menu-search">Search pizzas</Label>
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input id="menu-search" value={searchInput} onChange={(e) => setSearchInput(e.target.value)} placeholder="e.g. Margherita" className="pl-9" />
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="menu-location">Location</Label>
+            <Input id="menu-location" value={locationInput} onChange={(e) => setLocationInput(e.target.value)} placeholder="e.g. Dhaka" />
+          </div>
+          <div className="space-y-1.5">
+            <Label>Category</Label>
+            <Select value={category} onValueChange={(v) => { setCategory(v); setPage(1); }}>
+              <SelectTrigger aria-label="Category"><SelectValue placeholder="All categories" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Categories</SelectItem>
+                {CATEGORIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex items-end gap-2">
+            <Button type="submit"><Search className="h-4 w-4" /> Search</Button>
+          </div>
+        </div>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-2">
+            <SlidersHorizontal className="h-4 w-4 text-muted-foreground" />
+            <Label htmlFor="menu-sort" className="text-sm text-muted-foreground">Sort</Label>
+            <Select value={sort} onValueChange={(v) => { setSort(v); setPage(1); }}>
+              <SelectTrigger id="menu-sort" className="w-[200px]" aria-label="Sort menu">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {SORTS.map((s) => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          {hasFilters && (
+            <>
+              <span className="text-sm text-muted-foreground">Active filters:</span>
+              {search && <Badge variant="secondary">“{search}”</Badge>}
+              {location && <Badge variant="secondary">{location}</Badge>}
+              {category !== "all" && <Badge variant="secondary">{category}</Badge>}
+              <Button type="button" variant="ghost" size="sm" onClick={clearFilters}><X className="h-3.5 w-3.5" /> Clear filters</Button>
+            </>
+          )}
+        </div>
+      </form>
+
+      <div className="mt-8" aria-live="polite">
+        {loading ? (
+          <MenuGridSkeleton />
+        ) : error ? (
+          <ErrorState message={error} onRetry={() => setReloadKey((k) => k + 1)} />
+        ) : !data || data.items.length === 0 ? (
+          <EmptyState
+            title="No pizzas found"
+            description="No approved menu items match your filters. Try a different search, category or location."
+            actionHref="/browse-menu"
+            actionLabel="Clear filters"
+          />
+        ) : (
+          <>
+            <p className="mb-4 text-sm text-muted-foreground">{data.total} item{data.total === 1 ? "" : "s"} found</p>
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {data.items.map((item) => <MenuCard key={item._id} item={item} />)}
+            </div>
+            {data.totalPages > 1 && (
+              <div className="mt-10 flex items-center justify-center gap-3">
+                <Button variant="outline" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>Previous</Button>
+                <span className="text-sm">Page {data.page} of {data.totalPages}</span>
+                <Button variant="outline" disabled={page >= data.totalPages} onClick={() => setPage((p) => Math.min(data.totalPages, p + 1))}>Next</Button>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+      <span className="hidden">{reloadKey}</span>
+    </div>
+  );
+}
