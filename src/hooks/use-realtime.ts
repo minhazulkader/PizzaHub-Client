@@ -19,6 +19,7 @@ const REALTIME_SYNC = "pizzahub:realtime-sync";
 let refCount = 0;
 let abortController: AbortController | null = null;
 let running = false;
+let everConnected = false;
 
 function dispatch(type: string, data: Record<string, unknown>) {
   window.dispatchEvent(new CustomEvent<RealtimeEventDetail>(REALTIME_EVENT, { detail: { type, data } }));
@@ -39,7 +40,10 @@ async function connectLoop() {
       });
       if (!res.ok || !res.body) throw new Error(`events stream unavailable (${res.status})`);
       attempt = 0;
-      window.dispatchEvent(new Event(REALTIME_SYNC));
+      // Only refetch-on-sync after a *re*connect: components already fetch
+      // on mount, so the first connect must not duplicate those requests.
+      if (everConnected) window.dispatchEvent(new Event(REALTIME_SYNC));
+      everConnected = true;
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
       let buffer = "";

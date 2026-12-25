@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { MenuCard } from "@/components/menu/menu-card";
-import { Hero, CategoryGrid, WhyChoose, HowItWorks } from "@/components/home/home-sections";
+import { Hero, CategoryGrid, CustomerReviews, WhyChoose, HowItWorks } from "@/components/home/home-sections";
 import { MenuGridSkeleton } from "@/components/shared/page-states";
 import { Reveal } from "@/components/shared/reveal";
 import { API_URL } from "@/constants";
@@ -61,6 +61,7 @@ export default function HomePage() {
       <CategoryGrid />
       <WhyChoose />
       <HowItWorks />
+      <CustomerReviews />
     </>
   );
 }

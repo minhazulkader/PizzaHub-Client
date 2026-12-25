@@ -140,7 +140,7 @@ export default function ItemDetailsPage({ params }: PageProps<"/menu/[id]">) {
 
           </div>
           {images.length > 1 && (
-            <div className="mt-3 flex gap-3">
+            <div className="mt-3 flex flex-wrap gap-3">
               {images.map((src, i) => (
                 <button key={i} onClick={() => setImageIdx(i)} className={`relative h-20 w-24 overflow-hidden rounded-lg border-2 ${i === imageIdx ? "border-primary" : "border-transparent"}`} aria-label={`View image ${i + 1}`}>
                   <Image src={src} alt="" fill sizes="96px" className="object-cover" />

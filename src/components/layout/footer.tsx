@@ -82,9 +82,9 @@ export function Footer() {
         <div>
           <h3 className="font-semibold">Contact</h3>
           <ul className="mt-4 space-y-3 text-sm opacity-80">
-            <li className="flex items-start gap-2.5 leading-relaxed"><MapPin className="mt-0.5 h-4 w-4 shrink-0" /> <span>Satmasjid Road, Dhanmondi, Dhaka 1205, Bangladesh.</span></li>
-            <li className="flex items-start gap-2.5 leading-relaxed"><Mail className="mt-0.5 h-4 w-4 shrink-0" /> <a href="mailto:info@pizzahub.com" className="transition-colors hover:text-primary">info@pizzahub.com</a></li>
-            <li className="flex items-start gap-2.5 leading-relaxed"><Phone className="mt-0.5 h-4 w-4 shrink-0" /> <span>+880 1XXX-XXXXXX</span></li>
+            <li className="flex items-start gap-2.5 leading-relaxed"><MapPin className="mt-0.5 h-4 w-4 shrink-0" /> <span className="min-w-0 [overflow-wrap:anywhere]">Satmasjid Road, Dhanmondi, Dhaka 1205, Bangladesh.</span></li>
+            <li className="flex items-start gap-2.5 leading-relaxed"><Mail className="mt-0.5 h-4 w-4 shrink-0" /> <a href="mailto:info@pizzahub.com" className="min-w-0 [overflow-wrap:anywhere] transition-colors hover:text-primary">info@pizzahub.com</a></li>
+            <li className="flex items-start gap-2.5 leading-relaxed"><Phone className="mt-0.5 h-4 w-4 shrink-0" /> <span className="min-w-0 [overflow-wrap:anywhere]">+880 1XXX-XXXXXX</span></li>
           </ul>
         </div>
       </div>

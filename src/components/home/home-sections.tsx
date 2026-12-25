@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowRight, BadgeCheck, Clock3, Flame, Leaf, Search, ShoppingBag, UtensilsCrossed } from "lucide-react";
+import { ArrowRight, BadgeCheck, Clock3, Flame, Leaf, MousePointerClick, Search, ShoppingBag, Star, UtensilsCrossed } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { CATEGORIES } from "@/constants";
@@ -36,9 +36,26 @@ export function Hero() {
       ? { initial: { opacity: 0 }, animate: { opacity: 1 } }
       : { initial: { opacity: 0, y: 24 }, animate: { opacity: 1, y: 0 } };
   return (
-    <section className="overflow-hidden bg-gradient-to-br from-red-950 via-[#7c2d12] to-orange-600 text-white">
-      <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:px-8 lg:py-24">
-        <motion.div key={animateIn ? "text-animated" : "text-static"} {...anim} transition={{ duration: 0.6, ease: "easeOut" }}>
+    <section className="relative overflow-hidden bg-red-950 text-white">
+      <motion.div
+        key={animateIn ? "bg-animated" : "bg-static"}
+        {...(animateIn ? { initial: { opacity: 0 }, animate: { opacity: 1 } } : {})}
+        transition={{ duration: 0.9, ease: "easeOut" }}
+        className="absolute inset-0"
+        aria-hidden="true"
+      >
+        <Image
+          src="https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=2000&q=80"
+          alt=""
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover"
+        />
+      </motion.div>
+      <div className="absolute inset-0 bg-gradient-to-r from-red-950/95 via-red-950/75 to-red-950/25" aria-hidden="true" />
+      <div className="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
+        <motion.div key={animateIn ? "text-animated" : "text-static"} className="max-w-2xl" {...anim} transition={{ duration: 0.6, ease: "easeOut" }}>
           <p className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-sm font-medium">
             <Flame className="h-4 w-4" /> Wood-fired flavour, local vendors
           </p>
@@ -48,34 +65,25 @@ export function Hero() {
           <p className="mt-5 max-w-xl text-lg text-white/85">
             PizzaHub brings together trusted local pizzerias on one menu. Search by craving, category or neighbourhood — then sit back while it bakes.
           </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Button size="lg" variant="secondary" asChild>
-              <Link href="/browse-menu">Explore Pizza Menu <ArrowRight className="ml-1 h-4 w-4" /></Link>
-            </Button>
-            <Button size="lg" className="bg-white text-red-950 hover:bg-white/90" asChild>
-              <Link href="/sign-up">Sell on PizzaHub</Link>
+          <div className="mt-8">
+            <Button size="lg" className="group bg-white text-red-950 hover:bg-white/90" asChild>
+              <Link href="/browse-menu">Explore Our Pizza Menu <ArrowRight className="ml-1 h-4 w-4 transition-transform group-hover:translate-x-0.5" /></Link>
             </Button>
           </div>
-          <dl className="mt-10 flex flex-wrap gap-8 text-sm">
-            <div><dt className="sr-only">Categories</dt><dd className="text-2xl font-bold">6</dd><dd className="text-white/75">Curated categories</dd></div>
-            <div><dt className="sr-only">Approval</dt><dd className="text-2xl font-bold">100%</dd><dd className="text-white/75">Admin-approved menu</dd></div>
-            <div><dt className="sr-only">Freshness</dt><dd className="text-2xl font-bold">Made to order</dd><dd className="text-white/75">No heat lamps, ever</dd></div>
-          </dl>
-        </motion.div>
-        <motion.div
-          key={animateIn ? "image-animated" : "image-static"}
-          {...(animateIn ? (reduce ? { initial: { opacity: 0 }, animate: { opacity: 1 } } : { initial: { opacity: 0, scale: 0.95 }, animate: { opacity: 1, scale: 1 } }) : {})}
-          transition={{ duration: 0.7, delay: 0.15, ease: "easeOut" }}
-          className="relative aspect-[4/3] overflow-hidden rounded-3xl shadow-2xl"
-        >
-          <Image
-            src="https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=1400&q=80"
-            alt="Freshly baked pizza with melted cheese"
-            fill
-            priority
-            sizes="(max-width: 1024px) 100vw, 50vw"
-            className="object-cover"
-          />
+          <ul className="mt-10 grid max-w-xl gap-4 text-sm sm:grid-cols-3">
+            <li className="flex items-start gap-2.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/15"><Flame className="h-4.5 w-4.5" /></span>
+              <span><span className="block font-semibold">Freshly Prepared</span><span className="block text-white/75">Made fresh when you order.</span></span>
+            </li>
+            <li className="flex items-start gap-2.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/15"><MousePointerClick className="h-4.5 w-4.5" /></span>
+              <span><span className="block font-semibold">Easy Online Ordering</span><span className="block text-white/75">Find your favorite pizza and order with ease.</span></span>
+            </li>
+            <li className="flex items-start gap-2.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/15"><BadgeCheck className="h-4.5 w-4.5" /></span>
+              <span><span className="block font-semibold">Admin-Approved Menu</span><span className="block text-white/75">Explore reviewed and approved menu items.</span></span>
+            </li>
+          </ul>
         </motion.div>
       </div>
     </section>
@@ -123,6 +131,54 @@ export function CategoryGrid() {
             </motion.div>
           );
         })}
+      </div>
+    </section>
+  );
+}
+
+const REVIEWS = [
+  { quote: "The pizza was delicious, fresh, and full of flavor. Definitely ordering again!", name: "Rahim Khan", date: "December 2026" },
+  { quote: "Loved the experience! The ordering process was smooth and the pizza arrived perfectly.", name: "Nusrat Jahan", date: "December 2026" },
+  { quote: "Great taste, excellent service, and a really easy way to satisfy my pizza cravings.", name: "Sakib Ahmed", date: "December 2026" },
+];
+
+function initialsOf(name: string): string {
+  return name.split(" ").filter(Boolean).map((p) => p[0]).slice(0, 2).join("").toUpperCase();
+}
+
+export function CustomerReviews() {
+  return (
+    <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8" aria-labelledby="reviews-heading">
+      <Reveal>
+        <div className="text-center">
+          <h2 id="reviews-heading" className="text-3xl font-extrabold tracking-tight">What Our Customers Say</h2>
+          <p className="mt-2 text-muted-foreground">Good food, happy moments, and love from our customers.</p>
+        </div>
+      </Reveal>
+      <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        {REVIEWS.map((r, i) => (
+          <Reveal key={r.name} className="h-full" delay={i * 0.08}>
+            <Card className="flex h-full flex-col transition hover:-translate-y-1 hover:shadow-md">
+              <CardContent className="relative flex flex-1 flex-col pt-6">
+                <div className="absolute right-5 top-6 flex gap-0.5" role="img" aria-label="5 out of 5 stars">
+                  {Array.from({ length: 5 }).map((_, s) => (
+                    <Star key={s} className="h-4 w-4 fill-amber-400 text-amber-400" aria-hidden="true" />
+                  ))}
+                </div>
+                <div className="flex items-center gap-3 pr-28">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary" aria-hidden="true">
+                    {initialsOf(r.name)}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold">{r.name}</p>
+                    <p className="text-xs text-muted-foreground">{r.date}</p>
+                  </div>
+                </div>
+                <p className="mt-4 flex-1 leading-relaxed">“{r.quote}”</p>
+              </CardContent>
+            </Card>
+          </Reveal>
+        ))}
       </div>
     </section>
   );

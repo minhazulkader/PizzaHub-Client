@@ -6,7 +6,24 @@ export const authClient = createAuthClient({
   plugins: [jwtClient(), inferAdditionalFields<typeof auth>()],
 });
 
-export const { signIn, signUp, signOut, useSession } = authClient;
+export const { signIn, signUp, useSession } = authClient;
+
+let cachedToken: { token: string; expiresAtMs: number } | null = null;
+
+export async function signOut(...args: Parameters<typeof authClient.signOut>) {
+  cachedToken = null;
+  return authClient.signOut(...args);
+}
+
+function tokenExpiryMs(token: string): number {
+  try {
+    const payload = token.split(".")[1];
+    const json = JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/"))) as { exp?: number };
+    return typeof json.exp === "number" ? json.exp * 1000 : 0;
+  } catch {
+    return 0;
+  }
+}
 
 /**
  * Obtain a short-lived Better Auth JWT (15m) for Express JWKS verification.
@@ -14,11 +31,18 @@ export const { signIn, signUp, signOut, useSession } = authClient;
  * cookie authenticates this call.
  */
 export async function getAccessToken(): Promise<string | null> {
+  // JWTs live 15 minutes; reuse the cached token until shortly before its
+  // expiry instead of hitting /api/auth/token on every API call.
+  if (cachedToken && cachedToken.expiresAtMs - Date.now() > 60000) {
+    return cachedToken.token;
+  }
   try {
     const res = await fetch("/api/auth/token", { credentials: "include", cache: "no-store" });
     if (!res.ok) return null;
     const json = (await res.json()) as { token?: string };
-    return json.token ?? null;
+    if (!json.token) return null;
+    cachedToken = { token: json.token, expiresAtMs: tokenExpiryMs(json.token) };
+    return json.token;
   } catch {
     return null;
   }
