@@ -3,18 +3,48 @@ import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { jwt } from "better-auth/plugins/jwt";
 import { nextCookies } from "better-auth/next-js";
 import { APIError, createAuthMiddleware } from "better-auth/api";
-import { MongoClient } from "mongodb";
+import { MongoClient, type Db } from "mongodb";
 
-// One MongoClient per Next.js process (cached across HMR reloads).
+// One MongoClient per Next.js process (cached across HMR reloads). If the
+// initial connection fails (e.g. transient TLS errors), the cached
+// client/topology can be permanently closed, so the rejected connection
+// promise clears the cache and the next operation builds a fresh client.
 declare global {
-  var __pizzaHubMongo: MongoClient | undefined;
+  var __pizzaHubMongoClient: MongoClient | undefined;
+  var __pizzaHubMongoDb: Db | undefined;
+  var __pizzaHubMongoPromise: Promise<MongoClient> | undefined;
 }
 
-function getDb() {
-  if (!globalThis.__pizzaHubMongo) {
-    globalThis.__pizzaHubMongo = new MongoClient(process.env.MONGODB_URI ?? "mongodb://127.0.0.1:27017");
+function currentDb(): Db {
+  if (!globalThis.__pizzaHubMongoDb) {
+    const client = new MongoClient(process.env.MONGODB_URI ?? "mongodb://127.0.0.1:27017", { serverSelectionTimeoutMS: 10000 });
+    globalThis.__pizzaHubMongoClient = client;
+    globalThis.__pizzaHubMongoDb = client.db(process.env.MONGODB_DB_NAME ?? "pizzahub");
+    globalThis.__pizzaHubMongoPromise = client.connect().catch((err) => {
+      globalThis.__pizzaHubMongoPromise = undefined;
+      if (globalThis.__pizzaHubMongoClient === client) {
+        globalThis.__pizzaHubMongoClient = undefined;
+        globalThis.__pizzaHubMongoDb = undefined;
+      }
+      client.close().catch(() => undefined);
+      throw err;
+    });
   }
-  return globalThis.__pizzaHubMongo.db(process.env.MONGODB_DB_NAME ?? "pizzahub");
+  return globalThis.__pizzaHubMongoDb;
+}
+
+/** Db facade delegating to the current client (see recovery note above). */
+function getDb(): Db {
+  return new Proxy({} as Db, {
+    get(_target, prop) {
+      const db = currentDb();
+      const value = Reflect.get(db, prop, db);
+      return typeof value === "function" ? value.bind(db) : value;
+    },
+    has(_target, prop) {
+      return Reflect.has(currentDb(), prop);
+    },
+  });
 }
 
 const issuer = process.env.AUTH_JWT_ISSUER ?? process.env.BETTER_AUTH_URL ?? "http://localhost:3000";
@@ -52,6 +82,8 @@ export const auth = betterAuth({
       location: { type: "string", required: false, input: true },
       description: { type: "string", required: false, input: true },
       phone: { type: "string", required: false, input: true },
+      restaurantLogo: { type: "string", required: false, input: true },
+      coverImage: { type: "string", required: false, input: true },
     },
   },
   databaseHooks: {

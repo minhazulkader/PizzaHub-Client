@@ -1,9 +1,8 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Pizza, Menu, X, Moon, Sun, ChevronDown, LayoutDashboard, Settings, LogOut } from "lucide-react";
+import { Pizza, Moon, Sun, ChevronDown, LayoutDashboard, Settings, LogOut, ShoppingCart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -11,8 +10,10 @@ import {
 import { useSession, signOut } from "@/lib/auth-client";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { useTheme } from "@/hooks/use-theme";
+import { useCart } from "@/components/cart/cart-provider";
 import { dashboardForRole, type Role } from "@/types";
 import { cn } from "@/lib/utils";
+import { UserAvatar } from "@/components/shared/user-avatar";
 import { toast } from "sonner";
 
 export function Navbar() {
@@ -20,14 +21,14 @@ export function Navbar() {
   const router = useRouter();
   const { data: session } = useSession();
   const { user } = useCurrentUser();
-  const { theme, toggleTheme } = useTheme();
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const { toggleTheme } = useTheme();
+  const { count: cartCount } = useCart();
 
   const role = (user?.role ?? session?.user?.role ?? "customer") as Role;
   const dashboardHref = dashboardForRole(role);
   const loggedIn = Boolean(session?.user);
   const displayName = user?.name ?? session?.user?.name ?? "Account";
-  const initials = displayName.split(" ").map((p) => p[0]).slice(0, 2).join("").toUpperCase();
+
 
   async function handleLogout() {
     await signOut();
@@ -61,20 +62,26 @@ export function Navbar() {
         </div>
 
         <div className="flex items-center gap-2">
-          <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}>
-            {theme === "dark" ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+          <Button variant="ghost" size="icon" asChild className="relative" aria-label={`Cart, ${cartCount} item${cartCount === 1 ? "" : "s"}`}>
+            <Link href="/cart">
+              <ShoppingCart className="h-5 w-5" />
+              {cartCount > 0 && (
+                <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-bold text-primary-foreground">
+                  {cartCount}
+                </span>
+              )}
+            </Link>
+          </Button>
+          <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label="Toggle light and dark mode">
+            <span className="dark:hidden"><Moon className="h-5 w-5" /></span>
+            <span className="hidden dark:block"><Sun className="h-5 w-5" /></span>
           </Button>
 
           {loggedIn ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" className="hidden items-center gap-2 md:inline-flex" aria-label="Profile menu">
-                  {user?.image ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={user.image} alt="" className="h-8 w-8 rounded-full object-cover" />
-                  ) : (
-                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">{initials}</span>
-                  )}
+                  <UserAvatar image={user?.image ?? session?.user?.image} name={displayName} className="h-8 w-8 text-xs" />
                   <span className="max-w-28 truncate">{displayName}</span>
                   <ChevronDown className="h-4 w-4 opacity-60" />
                 </Button>
@@ -98,35 +105,8 @@ export function Navbar() {
             </div>
           )}
 
-          <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setMobileOpen((v) => !v)} aria-label="Toggle navigation menu" aria-expanded={mobileOpen}>
-            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </Button>
         </div>
       </nav>
-
-      {mobileOpen && (
-        <div className="border-t px-4 py-3 md:hidden">
-          <div className="flex flex-col gap-1">
-            {links.map((l) => (
-              <Link key={l.href} href={l.href} onClick={() => setMobileOpen(false)} className={cn("rounded-md px-3 py-2 text-sm font-medium hover:bg-muted", pathname === l.href && "text-primary")}>
-                {l.label}
-              </Link>
-            ))}
-            {loggedIn ? (
-              <>
-                <Link href={dashboardHref} onClick={() => setMobileOpen(false)} className="rounded-md px-3 py-2 text-sm font-medium hover:bg-muted">Dashboard</Link>
-                <Link href={`${dashboardHref}/profile`} onClick={() => setMobileOpen(false)} className="rounded-md px-3 py-2 text-sm font-medium hover:bg-muted">Profile Settings</Link>
-                <button onClick={() => { setMobileOpen(false); void handleLogout(); }} className="rounded-md px-3 py-2 text-left text-sm font-medium hover:bg-muted">Logout</button>
-              </>
-            ) : (
-              <>
-                <Link href="/sign-in" onClick={() => setMobileOpen(false)} className="rounded-md px-3 py-2 text-sm font-medium hover:bg-muted">Sign In</Link>
-                <Link href="/sign-up" onClick={() => setMobileOpen(false)} className="rounded-md px-3 py-2 text-sm font-medium hover:bg-muted">Sign Up</Link>
-              </>
-            )}
-          </div>
-        </div>
-      )}
     </header>
   );
 }

@@ -88,8 +88,8 @@ export function MenuItemForm({ initial, itemId, onSaved }: { initial?: MenuItem;
           </Select>
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="mi-price">Price ($)</Label>
-          <Input id="mi-price" type="number" min="0.01" step="0.01" required value={form.price} onChange={set("price")} placeholder="12.99" />
+          <Label htmlFor="mi-price">Price (BDT)</Label>
+          <Input id="mi-price" type="number" min="0.01" step="0.01" required value={form.price} onChange={set("price")} placeholder="350" />
         </div>
       </div>
       <div className="space-y-1.5">

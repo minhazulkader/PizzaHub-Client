@@ -12,6 +12,7 @@ import { OrderTimeline } from "@/components/dashboard/order-timeline";
 import { OrderStatusBadge } from "@/components/shared/status-badge";
 import { ErrorState } from "@/components/shared/page-states";
 import { api, ApiClientError } from "@/lib/api-client";
+import { useRealtimeRefresh } from "@/hooks/use-realtime";
 import { formatDate, formatPrice } from "@/lib/utils";
 import type { Order } from "@/types";
 
@@ -32,6 +33,7 @@ export default function CustomerOrderDetailsPage({ params }: PageProps<"/dashboa
   }, [id]);
 
   useEffect(() => { void load(); }, [load]);
+  useRealtimeRefresh(load);
 
   async function cancel() {
     setCancelling(true);
@@ -52,7 +54,7 @@ export default function CustomerOrderDetailsPage({ params }: PageProps<"/dashboa
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-extrabold tracking-tight">Order Details</h1>
+        <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Order Details</h1>
         <OrderStatusBadge status={order.status} />
         <Button variant="ghost" size="sm" className="ml-auto" asChild><Link href="/dashboard/customer/orders">← All orders</Link></Button>
       </div>
@@ -68,12 +70,14 @@ export default function CustomerOrderDetailsPage({ params }: PageProps<"/dashboa
               <div>
                 <p className="text-lg font-semibold">{order.item?.itemName ?? "Menu item"}</p>
                 <p className="text-sm text-muted-foreground">{order.item?.category}</p>
-                {order.item && <p className="font-bold text-primary">{formatPrice(order.item.price)}</p>}
+                {order.item && <p className="font-bold text-primary">{formatPrice(order.unitPrice ?? order.item.price)} × {order.quantity ?? 1} = {formatPrice(order.subtotal ?? (order.unitPrice ?? order.item.price) * (order.quantity ?? 1))}</p>}
               </div>
             </div>
             <dl className="grid gap-3 text-sm sm:grid-cols-2">
               <div><dt className="text-muted-foreground">Vendor</dt><dd className="font-medium">{order.vendor?.businessName || order.vendor?.name || "—"}</dd></div>
-              <div><dt className="text-muted-foreground">Delivery date</dt><dd className="font-medium">{formatDate(order.deliveryDate)}</dd></div>
+              <div><dt className="text-muted-foreground">Quantity</dt><dd className="font-medium">{order.quantity ?? 1}</dd></div>
+              <div><dt className="text-muted-foreground">Unit price</dt><dd className="font-medium">{formatPrice(order.unitPrice ?? order.item?.price ?? 0)}</dd></div>
+              <div><dt className="text-muted-foreground">Subtotal</dt><dd className="font-bold">{formatPrice(order.subtotal ?? (order.unitPrice ?? order.item?.price ?? 0) * (order.quantity ?? 1))}</dd></div>
               <div className="sm:col-span-2"><dt className="text-muted-foreground">Delivery address</dt><dd className="font-medium">{order.deliveryAddress}</dd></div>
               <div className="sm:col-span-2"><dt className="text-muted-foreground">Message</dt><dd className="font-medium">{order.message || "—"}</dd></div>
               <div><dt className="text-muted-foreground">Requested</dt><dd className="font-medium">{formatDate(order.createdAt)}</dd></div>

@@ -39,7 +39,7 @@ export function XIcon({ className }: { className?: string }) {
 export function Footer() {
   return (
     <footer className="border-t bg-[var(--sidebar)] text-[var(--sidebar-foreground)]">
-      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:px-8">
+      <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:gap-10 lg:px-8 lg:py-12">
         <div>
           <Link href="/" className="flex items-center gap-2 text-xl font-extrabold">
             <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-primary-foreground">
@@ -47,48 +47,48 @@ export function Footer() {
             </span>
             Pizza<span className="text-primary">Hub</span>
           </Link>
-          <p className="mt-4 text-sm opacity-80">
+          <p className="mt-4 text-sm leading-relaxed opacity-80">
             Hot, fresh pizza from local vendors you can trust — browsed, ordered and delivered with care, straight to your door.
           </p>
           <div className="mt-5 flex gap-3">
-            <a href="https://facebook.com" target="_blank" rel="noreferrer" aria-label="PizzaHub on Facebook" className="rounded-full bg-white/10 p-2 transition hover:bg-primary"><FacebookIcon className="h-4 w-4" /></a>
-            <a href="https://x.com" target="_blank" rel="noreferrer" aria-label="PizzaHub on X" className="rounded-full bg-white/10 p-2 transition hover:bg-primary"><XIcon className="h-4 w-4" /></a>
-            <a href="https://instagram.com" target="_blank" rel="noreferrer" aria-label="PizzaHub on Instagram" className="rounded-full bg-white/10 p-2 transition hover:bg-primary"><InstagramIcon className="h-4 w-4" /></a>
-            <a href="https://youtube.com" target="_blank" rel="noreferrer" aria-label="PizzaHub on YouTube" className="rounded-full bg-white/10 p-2 transition hover:bg-primary"><YoutubeIcon className="h-4 w-4" /></a>
+            <a href="https://facebook.com" target="_blank" rel="noreferrer" aria-label="PizzaHub on Facebook" className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--sidebar-accent)] transition hover:bg-primary"><FacebookIcon className="h-4 w-4" /></a>
+            <a href="https://x.com" target="_blank" rel="noreferrer" aria-label="PizzaHub on X" className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--sidebar-accent)] transition hover:bg-primary"><XIcon className="h-4 w-4" /></a>
+            <a href="https://instagram.com" target="_blank" rel="noreferrer" aria-label="PizzaHub on Instagram" className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--sidebar-accent)] transition hover:bg-primary"><InstagramIcon className="h-4 w-4" /></a>
+            <a href="https://youtube.com" target="_blank" rel="noreferrer" aria-label="PizzaHub on YouTube" className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--sidebar-accent)] transition hover:bg-primary"><YoutubeIcon className="h-4 w-4" /></a>
           </div>
         </div>
 
         <nav aria-label="Footer">
           <h3 className="font-semibold">Explore</h3>
           <ul className="mt-4 space-y-2 text-sm opacity-80">
-            <li><Link href="/" className="hover:text-primary">Home</Link></li>
-            <li><Link href="/browse-menu" className="hover:text-primary">Browse Menu</Link></li>
-            <li><Link href="/browse-menu?category=Classic%20Pizzas" className="hover:text-primary">Classic Pizzas</Link></li>
-            <li><Link href="/browse-menu?category=Specialty%20%2F%20Gourmet%20Pizzas" className="hover:text-primary">Specialty Pizzas</Link></li>
+            <li><Link href="/" className="transition-colors hover:text-primary">Home</Link></li>
+            <li><Link href="/browse-menu" className="transition-colors hover:text-primary">Browse Menu</Link></li>
+            <li><Link href="/browse-menu?category=Classic%20Pizzas" className="transition-colors hover:text-primary">Classic Pizzas</Link></li>
+            <li><Link href="/browse-menu?category=Specialty%20%2F%20Gourmet%20Pizzas" className="transition-colors hover:text-primary">Specialty Pizzas</Link></li>
           </ul>
         </nav>
 
         <nav aria-label="Account">
           <h3 className="font-semibold">Account</h3>
           <ul className="mt-4 space-y-2 text-sm opacity-80">
-            <li><Link href="/sign-in" className="hover:text-primary">Sign In</Link></li>
-            <li><Link href="/sign-up" className="hover:text-primary">Sign Up</Link></li>
-            <li><Link href="/dashboard/customer" className="hover:text-primary">Customer Dashboard</Link></li>
-            <li><Link href="/dashboard/vendor" className="hover:text-primary">Vendor Dashboard</Link></li>
-            <li><Link href="/dashboard/vendor/subscription" className="hover:text-primary">Vendor Premium</Link></li>
+            <li><Link href="/sign-in" className="transition-colors hover:text-primary">Sign In</Link></li>
+            <li><Link href="/sign-up" className="transition-colors hover:text-primary">Sign Up</Link></li>
+            <li><Link href="/dashboard/customer" className="transition-colors hover:text-primary">Customer Dashboard</Link></li>
+            <li><Link href="/dashboard/vendor" className="transition-colors hover:text-primary">Vendor Dashboard</Link></li>
+            <li><Link href="/dashboard/vendor/subscription" className="transition-colors hover:text-primary">Vendor Premium</Link></li>
           </ul>
         </nav>
 
         <div>
           <h3 className="font-semibold">Contact</h3>
           <ul className="mt-4 space-y-3 text-sm opacity-80">
-            <li className="flex items-center gap-2"><MapPin className="h-4 w-4 shrink-0" /> 123 Oven Lane, Foodie City</li>
-            <li className="flex items-center gap-2"><Mail className="h-4 w-4 shrink-0" /> hello@pizzahub.example</li>
-            <li className="flex items-center gap-2"><Phone className="h-4 w-4 shrink-0" /> +1 (555) 010-PIZZA</li>
+            <li className="flex items-start gap-2.5 leading-relaxed"><MapPin className="mt-0.5 h-4 w-4 shrink-0" /> <span>Satmasjid Road, Dhanmondi, Dhaka 1205, Bangladesh.</span></li>
+            <li className="flex items-start gap-2.5 leading-relaxed"><Mail className="mt-0.5 h-4 w-4 shrink-0" /> <a href="mailto:info@pizzahub.com" className="transition-colors hover:text-primary">info@pizzahub.com</a></li>
+            <li className="flex items-start gap-2.5 leading-relaxed"><Phone className="mt-0.5 h-4 w-4 shrink-0" /> <span>+880 1XXX-XXXXXX</span></li>
           </ul>
         </div>
       </div>
-      <div className="border-t border-white/10 py-4 text-center text-sm opacity-70">
+      <div className="border-t border-[var(--sidebar-border)] py-4 text-center text-sm opacity-70">
         © <CopyrightYear /> PizzaHub. All rights reserved. Made fresh daily.
       </div>
     </footer>

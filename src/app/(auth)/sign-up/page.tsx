@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { signUp } from "@/lib/auth-client";
+import { signUp, authClient } from "@/lib/auth-client";
 import { resolvePostLoginRedirect } from "@/lib/post-login";
 import { validatePassword } from "@/constants";
 import { AuthShell, GoogleButton, FieldError } from "@/components/auth/auth-ui";
@@ -20,7 +20,6 @@ export default function SignUpPage() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [image, setImage] = useState("");
   const [role, setRole] = useState<Role>("customer");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -40,15 +39,14 @@ export default function SignUpPage() {
         email: email.trim(),
         password,
         name: name.trim(),
-        image: image.trim() || undefined,
         // Additional field (input:true server-side); server never allows "admin".
         role: role as "customer" | "vendor",
       } as Parameters<typeof signUp.email>[0]);
       if (result.error) { setError(result.error.message ?? "Could not create your account."); return; }
       toast.success("Account created — welcome to PizzaHub!");
+      await authClient.getSession().catch(() => undefined);
       const dest = await resolvePostLoginRedirect(null);
       router.push(dest);
-      router.refresh();
     } catch {
       setError("Could not create your account. Please try again.");
     } finally {
@@ -77,10 +75,6 @@ export default function SignUpPage() {
               <Label htmlFor="password">Password</Label>
               <Input id="password" type="password" autoComplete="new-password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 6 characters, upper + lower case" />
               <p className="text-xs text-muted-foreground">Minimum 6 characters with at least one uppercase and one lowercase letter.</p>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="image">Profile Image URL <span className="font-normal text-muted-foreground">(optional)</span></Label>
-              <Input id="image" type="url" value={image} onChange={(e) => setImage(e.target.value)} placeholder="https://…" />
             </div>
             <div className="space-y-1.5">
               <Label>Account Role</Label>

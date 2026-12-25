@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { MenuStatusBadge } from "@/components/shared/status-badge";
 import { ErrorState } from "@/components/shared/page-states";
 import { api, ApiClientError } from "@/lib/api-client";
+import { useRealtimeRefresh } from "@/hooks/use-realtime";
 import { CATEGORIES } from "@/constants";
 import { formatPrice } from "@/lib/utils";
 import type { MenuItem, MenuStatus } from "@/types";
@@ -43,6 +44,7 @@ export default function AdminMenuPage() {
   }, [page, search, status, category]);
 
   useEffect(() => { void load(); }, [load]);
+  useRealtimeRefresh(load);
 
   async function updateItemStatus(item: MenuItem, next: MenuStatus) {
     setBusyId(item._id);
@@ -94,7 +96,7 @@ export default function AdminMenuPage() {
             {CATEGORIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
           </SelectContent>
         </Select>
-        <Button type="submit"><Search className="h-4 w-4" /> Search</Button>
+        <Button type="submit" className="h-11"><Search className="h-4 w-4" /> Search</Button>
       </form>
 
       {!data ? (

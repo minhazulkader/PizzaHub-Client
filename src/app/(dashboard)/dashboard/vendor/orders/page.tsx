@@ -9,7 +9,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { OrderStatusBadge } from "@/components/shared/status-badge";
 import { EmptyState, ErrorState } from "@/components/shared/page-states";
 import { api, ApiClientError } from "@/lib/api-client";
-import { formatDate } from "@/lib/utils";
+import { useRealtimeRefresh } from "@/hooks/use-realtime";
+import { formatDate, formatPrice } from "@/lib/utils";
 import type { Order } from "@/types";
 
 export default function VendorOrdersPage() {
@@ -27,6 +28,7 @@ export default function VendorOrdersPage() {
   }, []);
 
   useEffect(() => { void load(); }, [load]);
+  useRealtimeRefresh(load);
 
   async function decide(order: Order, decision: "accepted" | "rejected") {
     setBusyId(order._id);
@@ -60,9 +62,9 @@ export default function VendorOrdersPage() {
                     {order.item?.images?.[0] ? <Image src={order.item.images[0]} alt={order.item.itemName} fill sizes="112px" className="object-cover" /> : <div className="flex h-full items-center justify-center text-2xl" aria-hidden>🍕</div>}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="font-semibold">{order.item?.itemName ?? "Menu item"}</p>
+                    <p className="font-semibold">{order.item?.itemName ?? "Menu item"}{order.item ? <span className="text-primary"> · {order.quantity ?? 1} × {formatPrice(order.unitPrice ?? order.item.price)} = {formatPrice(order.subtotal ?? (order.unitPrice ?? order.item.price) * (order.quantity ?? 1))}</span> : ""}</p>
                     <p className="text-sm text-muted-foreground">Customer: {order.customer?.name ?? "—"} ({order.customer?.email ?? ""})</p>
-                    <p className="text-sm text-muted-foreground">Delivery {formatDate(order.deliveryDate)} · {order.deliveryAddress}</p>
+                    <p className="text-sm text-muted-foreground">{order.deliveryAddress}</p>
                     {order.message && <p className="mt-1 text-sm">“{order.message}”</p>}
                     <p className="text-xs text-muted-foreground">Ordered {formatDate(order.createdAt)}</p>
                   </div>

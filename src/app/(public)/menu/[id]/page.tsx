@@ -1,10 +1,10 @@
 "use client";
 
-import { use, useEffect, useState } from "react";
+import { use, useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { MapPin, Store, Crown, CalendarDays, MessageSquareText } from "lucide-react";
+import { MapPin, Store, MessageSquareText, Minus, Plus, ShoppingCart } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,6 +16,9 @@ import { useSession } from "@/lib/auth-client";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { api, ApiClientError } from "@/lib/api-client";
 import { formatPrice } from "@/lib/utils";
+import { Reveal } from "@/components/shared/reveal";
+import { useRealtimeConnection, useRealtimeRefresh } from "@/hooks/use-realtime";
+import { useCart } from "@/components/cart/cart-provider";
 import type { MenuItem } from "@/types";
 
 export default function ItemDetailsPage({ params }: PageProps<"/menu/[id]">) {
@@ -27,7 +30,9 @@ export default function ItemDetailsPage({ params }: PageProps<"/menu/[id]">) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [imageIdx, setImageIdx] = useState(0);
+  const [quantity, setQuantity] = useState(1);
   const [deliveryDate, setDeliveryDate] = useState("");
+  const { addItem } = useCart();
   const [address, setAddress] = useState("");
   const [message, setMessage] = useState("");
   const [placing, setPlacing] = useState(false);
@@ -38,16 +43,18 @@ export default function ItemDetailsPage({ params }: PageProps<"/menu/[id]">) {
     }
   }, [isPending, session, id, router]);
 
-  useEffect(() => {
+  const loadItem = useCallback(() => {
     if (!session?.user) return;
-    let cancelled = false;
     setLoading(true);
     api.get<MenuItem>(`/menu/${id}`)
-      .then((data) => { if (!cancelled) setItem(data); })
-      .catch((err) => { if (!cancelled) setError(err instanceof ApiClientError ? err.message : "Failed to load this item."); })
-      .finally(() => { if (!cancelled) setLoading(false); });
-    return () => { cancelled = true; };
+      .then((data) => { setItem(data); setError(null); })
+      .catch((err) => { setError(err instanceof ApiClientError ? err.message : "Failed to load this item."); })
+      .finally(() => { setLoading(false); });
   }, [id, session?.user]);
+
+  useEffect(() => { loadItem(); }, [loadItem]);
+  useRealtimeConnection();
+  useRealtimeRefresh(loadItem);
 
   const role = user?.role ?? "customer";
   const userId = user?._id;
@@ -60,7 +67,7 @@ export default function ItemDetailsPage({ params }: PageProps<"/menu/[id]">) {
     if (address.trim().length < 5) { toast.error("Please enter a full delivery address."); return; }
     setPlacing(true);
     try {
-      await api.post("/orders", { itemId: id, deliveryDate, deliveryAddress: address.trim(), message: message.trim() || undefined });
+      await api.post("/orders", { itemId: id, quantity, deliveryDate, deliveryAddress: address.trim(), message: message.trim() || undefined });
       toast.success("Order placed! The vendor will confirm shortly.");
       router.push("/dashboard/customer/orders");
     } catch (err) {
@@ -73,8 +80,8 @@ export default function ItemDetailsPage({ params }: PageProps<"/menu/[id]">) {
   if (isPending || loading) {
     return (
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
-        <div className="grid gap-8 lg:grid-cols-2">
-          <Skeleton className="aspect-[4/3] w-full rounded-xl" />
+        <div className="grid gap-8 lg:grid-cols-[5fr_6fr] lg:items-start">
+          <Skeleton className="aspect-[16/11] w-full rounded-xl" />
           <div className="space-y-4"><Skeleton className="h-10 w-3/4" /><Skeleton className="h-4 w-full" /><Skeleton className="h-4 w-2/3" /><Skeleton className="h-24 w-full" /></div>
         </div>
       </div>
@@ -93,20 +100,44 @@ export default function ItemDetailsPage({ params }: PageProps<"/menu/[id]">) {
     );
   }
 
-  const today = new Date().toISOString().slice(0, 10);
+  const subtotal = item ? Math.round(item.price * quantity * 100) / 100 : 0;
+  const todayLocal = (() => {
+    const d = new Date();
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  })();
+
+  function addToCart() {
+    if (!item) return;
+    // Carry any checkout details already entered here into the cart checkout
+    // so the customer never has to re-enter them in the same flow.
+    try {
+      window.localStorage.setItem("pizzahub-checkout-draft", JSON.stringify({ deliveryDate, address, message }));
+    } catch { /* storage unavailable: cart form will simply start blank */ }
+    addItem({
+      itemId: item._id,
+      itemName: item.itemName,
+      price: item.price,
+      image: item.images?.[0] ?? null,
+      vendorId: item.vendorId,
+      vendorName: item.vendorName ?? "PizzaHub Vendor",
+    }, quantity);
+    toast.success(`${quantity} × ${item.itemName} added to cart.`);
+  }
   const images = item.images?.length ? item.images : [];
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
-      <div className="grid gap-10 lg:grid-cols-2">
+      <div className="grid gap-8 lg:grid-cols-[5fr_6fr] lg:items-start">
+        <Reveal>
         <div>
-          <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-muted">
+          <div className="relative aspect-[16/11] overflow-hidden rounded-2xl bg-muted shadow-sm">
             {images[imageIdx] ? (
               <Image src={images[imageIdx]} alt={item.itemName} fill sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover" priority />
             ) : (
               <div className="flex h-full items-center justify-center text-7xl" aria-hidden>🍕</div>
             )}
-            {item.isPremium && <Badge className="absolute right-4 top-4 bg-amber-500 text-white"><Crown className="mr-1 h-3 w-3" /> Premium Vendor</Badge>}
+
           </div>
           {images.length > 1 && (
             <div className="mt-3 flex gap-3">
@@ -118,25 +149,40 @@ export default function ItemDetailsPage({ params }: PageProps<"/menu/[id]">) {
             </div>
           )}
         </div>
+        </Reveal>
 
+        <Reveal delay={0.08}>
         <div>
           <Badge variant="secondary">{item.category}</Badge>
           <h1 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">{item.itemName}</h1>
           <p className="mt-3 text-muted-foreground">{item.description}</p>
-          <dl className="mt-6 space-y-3 text-sm">
-            <div className="flex items-center gap-2"><Store className="h-4 w-4 text-primary" /> <span className="font-medium">{item.vendorName}</span>{item.isPremium && <Badge variant="warning">Premium</Badge>}</div>
+          <dl className="mt-5 space-y-2.5 text-sm">
+            <div className="flex items-center gap-2"><Store className="h-4 w-4 text-primary" /> <span className="font-medium">{item.vendorName}</span></div>
             <div className="flex items-center gap-2 text-muted-foreground"><MapPin className="h-4 w-4" /> {item.location}</div>
           </dl>
-          <p className="mt-6 text-3xl font-extrabold text-primary">{formatPrice(item.price)}</p>
+          <p className="mt-5 text-3xl font-extrabold text-primary">{formatPrice(item.price)}</p>
 
           {canOrder ? (
-            <Card className="mt-8">
-              <CardHeader><CardTitle>Place an order</CardTitle></CardHeader>
-              <CardContent>
-                <form onSubmit={placeOrder} className="space-y-4">
+            <Card className="mt-6">
+              <CardHeader className="px-5 py-4"><CardTitle>Place an order</CardTitle></CardHeader>
+              <CardContent className="px-5 pb-5">
+                <form onSubmit={placeOrder} className="space-y-3.5">
                   <div className="space-y-1.5">
-                    <Label htmlFor="delivery-date"><CalendarDays className="mr-1 inline h-4 w-4" /> Delivery Date</Label>
-                    <Input id="delivery-date" type="date" min={today} required value={deliveryDate} onChange={(e) => setDeliveryDate(e.target.value)} />
+                    <Label>Quantity</Label>
+                    <div className="flex items-center gap-3">
+                      <Button type="button" variant="outline" size="icon" aria-label="Decrease quantity" disabled={quantity <= 1} onClick={() => setQuantity((q) => Math.max(1, q - 1))}>
+                        <Minus className="h-4 w-4" />
+                      </Button>
+                      <span className="min-w-8 text-center font-semibold" aria-live="polite">{quantity}</span>
+                      <Button type="button" variant="outline" size="icon" aria-label="Increase quantity" onClick={() => setQuantity((q) => q + 1)}>
+                        <Plus className="h-4 w-4" />
+                      </Button>
+                      <span className="text-sm text-muted-foreground">{formatPrice(item.price)} each</span>
+                    </div>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="delivery-date">Delivery Date</Label>
+                    <Input id="delivery-date" type="date" min={todayLocal} required value={deliveryDate} onChange={(e) => setDeliveryDate(e.target.value)} />
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="delivery-address">Delivery Address</Label>
@@ -146,13 +192,20 @@ export default function ItemDetailsPage({ params }: PageProps<"/menu/[id]">) {
                     <Label htmlFor="order-message"><MessageSquareText className="mr-1 inline h-4 w-4" /> Message / Special Instructions (optional)</Label>
                     <Input id="order-message" value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Extra cheese, less spicy…" />
                   </div>
+                  <p className="flex items-center justify-between text-sm">
+                    <span className="text-muted-foreground">Subtotal ({quantity} × {formatPrice(item.price)})</span>
+                    <span className="font-bold">{formatPrice(subtotal)}</span>
+                  </p>
                   <Button type="submit" className="w-full" disabled={placing}>{placing ? "Placing order…" : "Order Now"}</Button>
+                  <Button type="button" variant="outline" className="w-full" onClick={addToCart}>
+                    <ShoppingCart className="mr-1 h-4 w-4" /> Add to Cart
+                  </Button>
                   <p className="text-center text-xs text-muted-foreground">No payment is taken for pizza orders — the vendor confirms first.</p>
                 </form>
               </CardContent>
             </Card>
           ) : (
-            <div className="mt-8 rounded-xl border border-dashed p-5 text-sm text-muted-foreground">
+            <div className="mt-6 rounded-xl border border-dashed p-5 text-sm text-muted-foreground">
               {isOwnItem
                 ? "This is your own menu item, so you cannot order it. Manage it from your vendor dashboard."
                 : role !== "customer"
@@ -162,6 +215,7 @@ export default function ItemDetailsPage({ params }: PageProps<"/menu/[id]">) {
             </div>
           )}
         </div>
+        </Reveal>
       </div>
     </div>
   );

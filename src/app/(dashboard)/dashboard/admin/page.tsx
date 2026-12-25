@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Users, Store, UserRound, Pizza, Clock3, CreditCard, ShoppingBag } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { ErrorState } from "@/components/shared/page-states";
 import { api, ApiClientError } from "@/lib/api-client";
+import { useRealtimeRefresh } from "@/hooks/use-realtime";
 
 interface AdminStats {
   totalUsers: number; totalVendors: number; totalCustomers: number; totalAdmins: number;
@@ -20,11 +21,14 @@ export default function AdminOverviewPage() {
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const loadStats = useCallback(() => {
     api.get<AdminStats>("/users/admin/stats")
       .then(setStats)
       .catch((e) => setError(e instanceof ApiClientError ? e.message : "Failed to load statistics."));
   }, []);
+
+  useEffect(() => { loadStats(); }, [loadStats]);
+  useRealtimeRefresh(loadStats);
 
   if (error) return <ErrorState message={error} />;
   if (!stats) return <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-32 rounded-xl" />)}</div>;
@@ -62,10 +66,10 @@ export default function AdminOverviewPage() {
             <div className="h-72 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={barData}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="name" tick={{ fontSize: 12 }} />
-                  <YAxis allowDecimals={false} />
-                  <Tooltip />
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+                  <XAxis dataKey="name" tick={{ fontSize: 12, fill: "var(--muted-foreground)" }} />
+                  <YAxis allowDecimals={false} tick={{ fill: "var(--muted-foreground)" }} />
+                  <Tooltip contentStyle={{ backgroundColor: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8, color: "var(--popover-foreground)" }} itemStyle={{ color: "var(--popover-foreground)" }} labelStyle={{ color: "var(--popover-foreground)" }} />
                   <Bar dataKey="count" fill="var(--chart-2)" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
@@ -82,7 +86,7 @@ export default function AdminOverviewPage() {
                     <Pie data={pieData} dataKey="value" nameKey="name" outerRadius={90} label>
                       {pieData.map((entry, i) => <Cell key={entry.name} fill={COLORS[i % COLORS.length]} />)}
                     </Pie>
-                    <Tooltip />
+                    <Tooltip contentStyle={{ backgroundColor: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8, color: "var(--popover-foreground)" }} itemStyle={{ color: "var(--popover-foreground)" }} labelStyle={{ color: "var(--popover-foreground)" }} />
                   </PieChart>
                 </ResponsiveContainer>
               </div>

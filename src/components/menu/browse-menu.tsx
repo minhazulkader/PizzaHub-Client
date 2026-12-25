@@ -11,7 +11,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { MenuCard } from "./menu-card";
 import { EmptyState, ErrorState, MenuGridSkeleton } from "@/components/shared/page-states";
 import { api, ApiClientError } from "@/lib/api-client";
+import { useRealtimeConnection, useRealtimeRefresh } from "@/hooks/use-realtime";
 import { CATEGORIES } from "@/constants";
+import { Reveal } from "@/components/shared/reveal";
 import type { MenuListResponse } from "@/types";
 
 const SORTS = [
@@ -67,6 +69,8 @@ export function BrowseMenuClient() {
   }, [queryString, reloadKey]);
 
   useEffect(() => { void load(); }, [load]);
+  useRealtimeConnection();
+  useRealtimeRefresh(load);
 
   // Reflect filters in URL (shareable, back-button friendly)
   useEffect(() => {
@@ -96,6 +100,7 @@ export function BrowseMenuClient() {
 
   return (
     <div>
+      <Reveal delay={0.05}>
       <form onSubmit={applySearch} className="rounded-xl border bg-card p-4 shadow-sm" aria-label="Search and filter menu">
         <div className="grid gap-4 md:grid-cols-[1fr_220px_220px_auto]">
           <div className="space-y-1.5">
@@ -120,7 +125,7 @@ export function BrowseMenuClient() {
             </Select>
           </div>
           <div className="flex items-end gap-2">
-            <Button type="submit"><Search className="h-4 w-4" /> Search</Button>
+            <Button type="submit" className="h-11"><Search className="h-4 w-4" /> Search</Button>
           </div>
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -147,6 +152,7 @@ export function BrowseMenuClient() {
           )}
         </div>
       </form>
+      </Reveal>
 
       <div className="mt-8" aria-live="polite">
         {loading ? (
@@ -163,8 +169,8 @@ export function BrowseMenuClient() {
         ) : (
           <>
             <p className="mb-4 text-sm text-muted-foreground">{data.total} item{data.total === 1 ? "" : "s"} found</p>
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {data.items.map((item) => <MenuCard key={item._id} item={item} />)}
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {data.items.map((item, i) => <MenuCard key={item._id} item={item} index={i} />)}
             </div>
             {data.totalPages > 1 && (
               <div className="mt-10 flex items-center justify-center gap-3">

@@ -11,6 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ErrorState } from "@/components/shared/page-states";
 import { api, ApiClientError } from "@/lib/api-client";
+import { useRealtimeRefresh } from "@/hooks/use-realtime";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { formatDate } from "@/lib/utils";
 import type { User } from "@/types";
@@ -40,6 +41,7 @@ export default function AdminUsersPage() {
   }, [page, search, role]);
 
   useEffect(() => { void load(); }, [load]);
+  useRealtimeRefresh(load);
 
   async function toggleBlock(target: User) {
     const next = !target.isBlocked;
@@ -78,7 +80,7 @@ export default function AdminUsersPage() {
             <SelectItem value="admin">Admin</SelectItem>
           </SelectContent>
         </Select>
-        <Button type="submit"><Search className="h-4 w-4" /> Search</Button>
+        <Button type="submit" className="h-11"><Search className="h-4 w-4" /> Search</Button>
       </form>
 
       {!data ? (
@@ -88,7 +90,7 @@ export default function AdminUsersPage() {
       ) : (
         <>
           <div className="mt-6 rounded-xl border">
-            <Table>
+            <Table className="min-w-[640px]">
               <TableHeader>
                 <TableRow>
                   <TableHead>User</TableHead>

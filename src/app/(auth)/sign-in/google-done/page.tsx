@@ -12,7 +12,7 @@ export default function GoogleDonePage() {
     let cancelled = false;
     (async () => {
       const dest = await resolvePostLoginRedirect(null);
-      if (!cancelled) { router.replace(dest); router.refresh(); }
+      if (!cancelled) { router.replace(dest); }
     })();
     return () => { cancelled = true; };
   }, [router]);

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useSession } from "@/lib/auth-client";
 import { api } from "@/lib/api-client";
 import type { User } from "@/types";
+import type { RealtimeEventDetail } from "./use-realtime";
 
 interface SessionUser {
   id?: string;
@@ -39,6 +40,19 @@ export function useCurrentUser() {
       .catch(() => { if (!cancelled) setDbUser(null); })
       .finally(() => { if (!cancelled) setLoadingDb(false); });
     return () => { cancelled = true; };
+  }, [userId]);
+
+  // Live-sync profile/plan/blocked changes pushed over the realtime stream.
+  useEffect(() => {
+    if (!userId) return;
+    const handler = (e: Event) => {
+      const type = (e as CustomEvent<RealtimeEventDetail>).detail?.type ?? "";
+      if (type.startsWith("user.") || type.startsWith("subscription.")) {
+        api.get<User>("/users/me").then(setDbUser).catch(() => undefined);
+      }
+    };
+    window.addEventListener("pizzahub:realtime", handler);
+    return () => window.removeEventListener("pizzahub:realtime", handler);
   }, [userId]);
 
   const user: User | null = dbUser ?? (

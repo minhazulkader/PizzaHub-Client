@@ -2,10 +2,12 @@ import Link from "next/link";
 import { XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Reveal } from "@/components/shared/reveal";
 
 export default function PaymentCancelPage() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+      <Reveal>
       <Card className="mx-auto max-w-lg">
         <CardContent className="space-y-4 pt-8 text-center">
           <XCircle className="mx-auto h-12 w-12 text-muted-foreground" aria-hidden />
@@ -19,6 +21,7 @@ export default function PaymentCancelPage() {
           </div>
         </CardContent>
       </Card>
+      </Reveal>
     </div>
   );
 }

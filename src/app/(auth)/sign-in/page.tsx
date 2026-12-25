@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
-import { signIn } from "@/lib/auth-client";
+import { signIn, authClient } from "@/lib/auth-client";
 import { resolvePostLoginRedirect } from "@/lib/post-login";
 import { AuthShell, GoogleButton, FieldError } from "@/components/auth/auth-ui";
 
@@ -30,9 +30,11 @@ function SignInForm() {
       const result = await signIn.email({ email: email.trim(), password });
       if (result.error) { setError(result.error.message ?? "Invalid email or password."); return; }
       toast.success("Welcome back to PizzaHub!");
+      // Synchronize the client session atom before navigating so route
+      // guards see the authenticated session on the first attempt.
+      await authClient.getSession().catch(() => undefined);
       const dest = await resolvePostLoginRedirect(callbackUrl);
       router.push(dest);
-      router.refresh();
     } catch {
       setError("Could not sign in. Please check your connection and try again.");
     } finally {

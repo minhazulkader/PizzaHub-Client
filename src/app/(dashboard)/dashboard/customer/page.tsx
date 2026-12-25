@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { ShoppingBag, Clock3, CheckCircle2, XCircle, Ban } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { ErrorState } from "@/components/shared/page-states";
 import { api, ApiClientError } from "@/lib/api-client";
+import { useRealtimeRefresh } from "@/hooks/use-realtime";
 
 interface CustomerStats { totalOrders: number; pendingOrders: number; acceptedOrders: number; rejectedOrders: number; cancelledOrders: number }
 
@@ -15,11 +16,14 @@ export default function CustomerOverviewPage() {
   const [stats, setStats] = useState<CustomerStats | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const loadStats = useCallback(() => {
     api.get<CustomerStats>("/users/stats/customer")
       .then(setStats)
       .catch((e) => setError(e instanceof ApiClientError ? e.message : "Failed to load statistics."));
   }, []);
+
+  useEffect(() => { loadStats(); }, [loadStats]);
+  useRealtimeRefresh(loadStats);
 
   if (error) return <ErrorState message={error} />;
   if (!stats) return <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-32 rounded-xl" />)}</div>;

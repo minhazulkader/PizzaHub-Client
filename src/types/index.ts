@@ -15,6 +15,8 @@ export interface User {
   location?: string | null;
   description?: string | null;
   phone?: string | null;
+  restaurantLogo?: string | null;
+  coverImage?: string | null;
   subscriptionPlan?: SubscriptionPlan;
   isPremium?: boolean;
   subscriptionExpiresAt?: string | null;
@@ -67,6 +69,9 @@ export interface Order {
   deliveryDate: string;
   deliveryAddress: string;
   message: string;
+  quantity?: number;
+  unitPrice?: number;
+  subtotal?: number;
   status: OrderStatus;
   statusHistory?: StatusHistoryEntry[];
   createdAt: string;

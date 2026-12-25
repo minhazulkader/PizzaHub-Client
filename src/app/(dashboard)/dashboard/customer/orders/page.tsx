@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { OrderStatusBadge } from "@/components/shared/status-badge";
 import { EmptyState, ErrorState } from "@/components/shared/page-states";
 import { api, ApiClientError } from "@/lib/api-client";
+import { useRealtimeRefresh } from "@/hooks/use-realtime";
 import { formatDate, formatPrice } from "@/lib/utils";
 import type { Order } from "@/types";
 
@@ -28,6 +29,7 @@ export default function MyOrdersPage() {
   }, []);
 
   useEffect(() => { void load(); }, [load]);
+  useRealtimeRefresh(load);
 
   async function cancel(order: Order) {
     setBusyId(order._id);
@@ -56,14 +58,14 @@ export default function MyOrdersPage() {
           {orders.map((order) => (
             <Card key={order._id}>
               <CardContent className="flex flex-col gap-4 pt-6 sm:flex-row sm:items-center">
-                <div className="relative h-20 w-24 shrink-0 overflow-hidden rounded-lg bg-muted">
+                <div className="relative h-20 w-28 shrink-0 overflow-hidden rounded-lg bg-muted">
                   {order.item?.images?.[0] ? (
                     <Image src={order.item.images[0]} alt={order.item.itemName} fill sizes="96px" className="object-cover" />
                   ) : <div className="flex h-full items-center justify-center text-2xl" aria-hidden>🍕</div>}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="font-semibold">{order.item?.itemName ?? "Menu item"}{order.item ? ` · ${formatPrice(order.item.price)}` : ""}</p>
-                  <p className="text-sm text-muted-foreground">{order.vendor?.businessName || order.vendor?.name || "Vendor"} · Delivery {formatDate(order.deliveryDate)}</p>
+                  <p className="font-semibold">{order.item?.itemName ?? "Menu item"}{order.item ? ` · ${order.quantity ?? 1} × ${formatPrice(order.unitPrice ?? order.item.price)} = ${formatPrice(order.subtotal ?? (order.unitPrice ?? order.item.price) * (order.quantity ?? 1))}` : ""}</p>
+                  <p className="text-sm text-muted-foreground">{order.vendor?.businessName || order.vendor?.name || "Vendor"} · Ordered {formatDate(order.createdAt)}</p>
                   <p className="truncate text-sm text-muted-foreground">{order.deliveryAddress}</p>
                   <p className="text-xs text-muted-foreground">Requested {formatDate(order.createdAt)}</p>
                 </div>

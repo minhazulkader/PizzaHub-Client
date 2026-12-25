@@ -5,18 +5,21 @@ import { Button } from "@/components/ui/button";
 import { signIn } from "@/lib/auth-client";
 import { toast } from "sonner";
 import type { ReactNode } from "react";
+import { Reveal } from "@/components/shared/reveal";
 
 export function AuthShell({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
   return (
     <div className="mx-auto flex w-full max-w-md flex-col px-4 py-14">
-      <div className="mb-6 flex flex-col items-center text-center">
-        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground">
-          <Pizza className="h-6 w-6" />
-        </span>
-        <h1 className="mt-4 text-3xl font-extrabold tracking-tight">{title}</h1>
-        <p className="mt-2 text-sm text-muted-foreground">{subtitle}</p>
-      </div>
-      {children}
+      <Reveal>
+        <div className="mb-6 flex flex-col items-center text-center">
+          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground">
+            <Pizza className="h-6 w-6" />
+          </span>
+          <h1 className="mt-4 text-3xl font-extrabold tracking-tight">{title}</h1>
+          <p className="mt-2 text-sm text-muted-foreground">{subtitle}</p>
+        </div>
+      </Reveal>
+      <Reveal>{children}</Reveal>
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ErrorState } from "@/components/shared/page-states";
 import { api, ApiClientError } from "@/lib/api-client";
+import { useRealtimeRefresh } from "@/hooks/use-realtime";
 import { formatDate } from "@/lib/utils";
 import type { Transaction } from "@/types";
 
@@ -30,6 +31,7 @@ export default function AdminTransactionsPage() {
   }, []);
 
   useEffect(() => { void load(); }, [load]);
+  useRealtimeRefresh(load);
 
   if (error) return <ErrorState message={error} onRetry={() => void load()} />;
 
@@ -43,7 +45,7 @@ export default function AdminTransactionsPage() {
         <p className="mt-6 rounded-xl border border-dashed py-12 text-center text-muted-foreground">No transactions yet. Vendor Premium payments will appear here.</p>
       ) : (
         <div className="mt-6 rounded-xl border">
-          <Table>
+          <Table className="min-w-[680px]">
             <TableHeader>
               <TableRow>
                 <TableHead>Vendor</TableHead>

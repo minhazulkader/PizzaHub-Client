@@ -14,6 +14,7 @@ import { MenuItemForm } from "@/components/dashboard/menu-item-form";
 import { MenuStatusBadge } from "@/components/shared/status-badge";
 import { EmptyState, ErrorState } from "@/components/shared/page-states";
 import { api, ApiClientError } from "@/lib/api-client";
+import { useRealtimeRefresh } from "@/hooks/use-realtime";
 import { formatPrice } from "@/lib/utils";
 import type { MenuItem } from "@/types";
 
@@ -33,6 +34,7 @@ export default function MyMenuItemsPage() {
   }, []);
 
   useEffect(() => { void load(); }, [load]);
+  useRealtimeRefresh(load);
 
   async function remove(item: MenuItem) {
     if (!window.confirm(`Delete “${item.itemName}”? This cannot be undone.`)) return;

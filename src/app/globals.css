@@ -18,6 +18,8 @@
   --muted-foreground: #78716c;
   --accent: #b91c1c;
   --accent-foreground: #ffffff;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
   --border: #ead9c4;
   --input: #ead9c4;
   --ring: #ea580c;
@@ -26,11 +28,12 @@
   --chart-3: #f59e0b;
   --chart-4: #16a34a;
   --chart-5: #7c3aed;
-  --sidebar: #241a12;
-  --sidebar-foreground: #fff7ed;
-  --sidebar-accent: #3b2a1c;
-  --sidebar-accent-foreground: #ffedd5;
-  --sidebar-border: #3b2a1c;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #241a12;
+  --sidebar-accent: #ffedd5;
+  --sidebar-accent-foreground: #7c2d12;
+  --sidebar-border: #ead9c4;
+  color-scheme: light;
 }
 
 .dark {
@@ -48,14 +51,17 @@
   --muted-foreground: #a8a29e;
   --accent: #ef4444;
   --accent-foreground: #ffffff;
+  --destructive: #e11d48;
+  --destructive-foreground: #ffffff;
   --border: #453322;
   --input: #453322;
   --ring: #fb923c;
-  --sidebar: #120b06;
+  --sidebar: #1e140d;
   --sidebar-foreground: #fdf3e7;
   --sidebar-accent: #2e2014;
   --sidebar-accent-foreground: #fed7aa;
-  --sidebar-border: #2e2014;
+  --sidebar-border: #3a2817;
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -73,6 +79,8 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -102,11 +110,51 @@
     color: var(--foreground);
     font-family: var(--font-sans), system-ui, sans-serif;
   }
+
+  /* Consistent cursor behaviour: hand pointer on every interactive element,
+     not-allowed on disabled controls. Text-entry inputs keep the text cursor. */
+  a[href],
+  summary,
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="menuitem"]:not([data-disabled]),
+  [role="tab"]:not([data-disabled]),
+  [role="option"]:not([data-disabled]),
+  [role="checkbox"]:not([aria-disabled="true"]),
+  [role="radio"]:not([aria-disabled="true"]),
+  [role="switch"]:not([aria-disabled="true"]),
+  [role="combobox"]:not([aria-disabled="true"]),
+  select:not(:disabled),
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  input[type="file"]:not(:disabled),
+  label:has(> input[type="checkbox"]:not(:disabled)),
+  label:has(> input[type="radio"]:not(:disabled)) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  input:disabled,
+  select:disabled,
+  textarea:disabled,
+  [aria-disabled="true"],
+  [data-disabled] {
+    cursor: not-allowed;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* Comfortable touch targets on touch-primary devices; desktop density
+   (fine pointer) is unaffected. */
+@media (pointer: coarse) {
+  button,
+  [role="button"] {
+    min-height: 44px;
   }
 }

@@ -13,9 +13,9 @@ export function OrderTimeline({ order }: { order: Order }) {
   };
   const isTerminal = order.status !== "pending";
   const steps: { status: OrderStatus; label: string; sub: string | null; icon: typeof Clock3; tone: string }[] = [
-    { status: "pending", label: "Order placed", sub: atFor("pending") ?? formatDate(order.createdAt), icon: Clock3, tone: "bg-amber-500" },
+    { status: "pending", label: "Order placed", sub: atFor("pending") ?? formatDate(order.createdAt), icon: Clock3, tone: "bg-amber-600" },
     ...(order.status === "accepted" || history.some((h) => h.status === "accepted")
-      ? [{ status: "accepted" as OrderStatus, label: "Accepted by vendor", sub: atFor("accepted"), icon: Check, tone: "bg-green-600" }]
+      ? [{ status: "accepted" as OrderStatus, label: "Accepted by vendor", sub: atFor("accepted"), icon: Check, tone: "bg-green-700" }]
       : []),
     ...(order.status === "rejected" || history.some((h) => h.status === "rejected")
       ? [{ status: "rejected" as OrderStatus, label: "Rejected by vendor", sub: atFor("rejected"), icon: X, tone: "bg-red-600" }]
