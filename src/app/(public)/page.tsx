@@ -48,8 +48,8 @@ export default function HomePage() {
         <Reveal>
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h2 id="featured-heading" className="text-3xl font-extrabold tracking-tight">Featured Pizzas</h2>
-            <p className="mt-2 text-muted-foreground">Fresh from approved local vendors — latest additions to the menu.</p>
+            <h2 id="featured-heading" className="text-3xl font-extrabold tracking-tight">Explore Our Menu</h2>
+            <p className="mt-2 text-muted-foreground">Discover delicious pizzas, find your favorite, and order something you’ll love.</p>
           </div>
           <Button variant="outline" asChild><Link href="/browse-menu">Browse all <ArrowRight className="ml-1 h-4 w-4" /></Link></Button>
         </div>
