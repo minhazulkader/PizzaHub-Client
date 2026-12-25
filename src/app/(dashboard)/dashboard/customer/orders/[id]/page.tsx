@@ -67,7 +67,7 @@ export default function CustomerOrderDetailsPage({ params }: PageProps<"/dashboa
                   <Image src={order.item.images[0]} alt={order.item.itemName} fill sizes="128px" className="object-cover" />
                 ) : <div className="flex h-full items-center justify-center text-3xl" aria-hidden>🍕</div>}
               </div>
-              <div>
+              <div className="min-w-0">
                 <p className="text-lg font-semibold">{order.item?.itemName ?? "Menu item"}</p>
                 <p className="text-sm text-muted-foreground">{order.item?.category}</p>
                 {order.item && <p className="font-bold text-primary">{formatPrice(order.unitPrice ?? order.item.price)} × {order.quantity ?? 1} = {formatPrice(order.subtotal ?? (order.unitPrice ?? order.item.price) * (order.quantity ?? 1))}</p>}

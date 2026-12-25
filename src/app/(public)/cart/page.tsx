@@ -97,8 +97,8 @@ export default function CartPage() {
             {items.map((item, i) => (
               <Reveal key={item.itemId} delay={Math.min(i, 6) * 0.05}>
                 <Card>
-                  <CardContent className="flex items-center gap-4 pt-6">
-                    <div className="relative h-20 w-24 shrink-0 overflow-hidden rounded-lg bg-muted">
+                  <CardContent className="flex flex-col gap-3 pt-6 sm:flex-row sm:items-center sm:gap-4">
+                    <div className="relative h-36 w-full shrink-0 overflow-hidden rounded-lg bg-muted sm:h-20 sm:w-24">
                       {item.image ? (
                         <Image src={item.image} alt={item.itemName} fill sizes="96px" className="object-cover" />
                       ) : (
@@ -118,7 +118,7 @@ export default function CartPage() {
                         </Button>
                       </div>
                     </div>
-                    <div className="flex shrink-0 flex-col items-end gap-2">
+                    <div className="flex items-center justify-between gap-2 sm:shrink-0 sm:flex-col sm:items-end">
                       <p className="font-bold">{formatPrice(Math.round(item.price * item.quantity * 100) / 100)}</p>
                       <Button type="button" variant="ghost" size="icon" aria-label={`Remove ${item.itemName} from cart`} onClick={() => removeItem(item.itemId)}>
                         <Trash2 className="h-4 w-4 text-destructive" />
