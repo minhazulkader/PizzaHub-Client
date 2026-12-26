@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -21,6 +21,16 @@ const SORTS = [
   { value: "price-asc", label: "Price: Low to High" },
   { value: "price-desc", label: "Price: High to Low" },
 ] as const;
+
+/** Canonical filter query string — the single source for URL writes/reads. */
+function buildFilterQs(v: { search: string; category: string; location: string; sort: string }): string {
+  const params = new URLSearchParams();
+  if (v.search) params.set("search", v.search);
+  if (v.category !== "all") params.set("category", v.category);
+  if (v.location) params.set("location", v.location);
+  if (v.sort !== "newest") params.set("sort", v.sort);
+  return params.toString();
+}
 
 export function BrowseMenuClient() {
   const router = useRouter();
@@ -72,34 +82,65 @@ export function BrowseMenuClient() {
   useRealtimeConnection();
   useRealtimeRefresh(load);
 
-  // Reflect filters in URL (shareable, back-button friendly)
-  useEffect(() => {
-    const params = new URLSearchParams();
-    if (search) params.set("search", search);
-    if (category !== "all") params.set("category", category);
-    if (location) params.set("location", location);
-    if (sort !== "newest") params.set("sort", sort);
-    const qs = params.toString();
-    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
-  }, [search, category, location, sort, pathname, router]);
-
-  // Sync state when the URL changes externally (category-card links while
-  // already on this page, browser back/forward). Our own replace writes
-  // above produce params equal to current state, so this is a no-op then.
+  // URL-derived filter values (validated against the known constants).
   const urlSearch = searchParams.get("search") ?? "";
   const urlLocation = searchParams.get("location") ?? "";
   const rawCategory = searchParams.get("category") ?? "all";
   const urlCategory = rawCategory === "all" || (CATEGORIES as readonly string[]).includes(rawCategory) ? rawCategory : "all";
   const rawSort = searchParams.get("sort") ?? "newest";
   const urlSort = SORTS.some((s) => s.value === rawSort) ? rawSort : "newest";
+  const urlCanonical = buildFilterQs({ search: urlSearch, category: urlCategory, location: urlLocation, sort: urlSort });
+
+  // Reflect filters in the URL (shareable, refresh-safe). Our own writes are
+  // remembered so the sync effect below can tell them apart from external
+  // navigation (category links, back/forward).
+  const writtenQsRef = useRef<Set<string>>(new Set());
   useEffect(() => {
-    let changed = false;
-    if (urlSearch !== search) { setSearch(urlSearch); setSearchInput(urlSearch); changed = true; }
-    if (urlLocation !== location) { setLocation(urlLocation); setLocationInput(urlLocation); changed = true; }
-    if (urlCategory !== category) { setCategory(urlCategory); changed = true; }
-    if (urlSort !== sort) { setSort(urlSort); changed = true; }
-    if (changed) setPage(1);
-  }, [urlSearch, urlLocation, urlCategory, urlSort, search, location, category, sort]);
+    const qs = buildFilterQs({ search, category, location, sort });
+    if (qs === urlCanonical) return;
+    writtenQsRef.current.add(qs);
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  }, [search, category, location, sort, pathname, router, urlCanonical]);
+
+  // Sync state ONLY when the URL itself changes externally. This effect is
+  // keyed solely on the URL canonical string — never on filter state — so a
+  // state change whose reflect-write hasn't landed yet can never be reverted
+  // by comparing against the stale URL. Echoes of our own writes are
+  // consumed from writtenQsRef and ignored.
+  const prevUrlCanonicalRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (prevUrlCanonicalRef.current === null) {
+      prevUrlCanonicalRef.current = urlCanonical;
+      return;
+    }
+    if (prevUrlCanonicalRef.current === urlCanonical) return;
+    prevUrlCanonicalRef.current = urlCanonical;
+    if (writtenQsRef.current.has(urlCanonical)) {
+      writtenQsRef.current.delete(urlCanonical);
+      return;
+    }
+    writtenQsRef.current.clear();
+    setSearch(urlSearch);
+    setSearchInput(urlSearch);
+    setLocation(urlLocation);
+    setLocationInput(urlLocation);
+    setCategory(urlCategory);
+    setSort(urlSort);
+    setPage(1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [urlCanonical]);
+
+  // Live search: apply typed text (debounced) so results update while typing;
+  // the form submit below still applies immediately on Enter/Search click.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const nextSearch = searchInput.trim();
+      const nextLocation = locationInput.trim();
+      if (nextSearch !== search) { setSearch(nextSearch); setPage(1); }
+      if (nextLocation !== location) { setLocation(nextLocation); setPage(1); }
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [searchInput, locationInput, search, location]);
 
   function applySearch(e: React.FormEvent) {
     e.preventDefault();
