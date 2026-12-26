@@ -170,7 +170,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           <div className="bg-background text-[var(--sidebar-foreground)] lg:hidden">{sidebar}</div>
         )}
         <div className="p-4 sm:p-6 lg:p-8">
-          <Reveal key={pathname} y={8}>{children}</Reveal>
+          <Reveal key={pathname} y={8} amount="some">{children}</Reveal>
         </div>
       </div>
     </div>

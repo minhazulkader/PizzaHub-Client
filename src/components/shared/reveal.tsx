@@ -10,18 +10,22 @@ import { motion, useReducedMotion } from "motion/react";
  * fade (no movement), others get fade + upward reveal. The key remount
  * applies `initial` when animations switch on, and `whileInView` replays
  * whenever the element re-enters the viewport (amount threshold prevents
- * edge flicker while continuously visible).
+ * edge flicker while continuously visible). Wrappers around content much
+ * taller than the viewport must pass amount="some": a fractional amount
+ * can be unreachable at scroll 0 on small screens and leave content hidden.
  */
 export function Reveal({
   children,
   className,
   delay = 0,
   y = 16,
+  amount = 0.25,
 }: {
   children: ReactNode;
   className?: string;
   delay?: number;
   y?: number;
+  amount?: "some" | "all" | number;
 }) {
   const reduce = useReducedMotion();
   const [mounted, setMounted] = useState(false);
@@ -39,7 +43,7 @@ export function Reveal({
       key={animateIn ? "animated" : "static"}
       className={className}
       {...motionProps}
-      viewport={{ margin: "-40px", amount: 0.25 }}
+      viewport={{ margin: "-40px", amount }}
       transition={{ duration: 0.45, delay, ease: "easeOut" }}
     >
       {children}
