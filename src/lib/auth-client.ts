@@ -10,6 +10,15 @@ export const { signIn, signUp, useSession } = authClient;
 
 let cachedToken: { token: string; expiresAtMs: number } | null = null;
 
+/**
+ * Drop the cached JWT. Must run after every successful sign-in/sign-up so
+ * the next backend call mints a token for the just-authenticated account
+ * instead of reusing a previous account's still-valid token.
+ */
+export function clearAccessTokenCache() {
+  cachedToken = null;
+}
+
 export async function signOut(...args: Parameters<typeof authClient.signOut>) {
   cachedToken = null;
   return authClient.signOut(...args);

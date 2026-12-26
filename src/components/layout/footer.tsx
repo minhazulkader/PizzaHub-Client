@@ -73,9 +73,12 @@ export function Footer() {
           <ul className="mt-4 space-y-2 text-sm opacity-80">
             <li><Link href="/sign-in" className="transition-colors hover:text-primary">Sign In</Link></li>
             <li><Link href="/sign-up" className="transition-colors hover:text-primary">Sign Up</Link></li>
-            <li><Link href="/dashboard/customer" className="transition-colors hover:text-primary">Customer Dashboard</Link></li>
-            <li><Link href="/dashboard/vendor" className="transition-colors hover:text-primary">Vendor Dashboard</Link></li>
-            <li><Link href="/dashboard/vendor/subscription" className="transition-colors hover:text-primary">Vendor Premium</Link></li>
+            {/* prefetch disabled: these routes are proxy-protected, and a logged-out
+                prefetch would cache the proxy's sign-in redirect in the router
+                cache, breaking post-login soft navigation to the same target. */}
+            <li><Link href="/dashboard/customer" prefetch={false} className="transition-colors hover:text-primary">Customer Dashboard</Link></li>
+            <li><Link href="/dashboard/vendor" prefetch={false} className="transition-colors hover:text-primary">Vendor Dashboard</Link></li>
+            <li><Link href="/dashboard/vendor/subscription" prefetch={false} className="transition-colors hover:text-primary">Vendor Premium</Link></li>
           </ul>
         </nav>
 

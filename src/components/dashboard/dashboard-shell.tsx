@@ -57,8 +57,12 @@ function navFor(role: Role): NavItem[] {
 export function DashboardShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { data: session, isPending } = useSession();
-  const { user } = useCurrentUser();
+  const { data: session, isPending: sessionPending } = useSession();
+  const { user, isPending: userPending } = useCurrentUser();
+  // Wait for the authoritative /users/me record as well as the session:
+  // until it lands, `user` is a synthetic session user whose role may be a
+  // placeholder, and redirecting on it can bounce between dashboards.
+  const isPending = sessionPending || userPending;
   const [mobileOpen, setMobileOpen] = useState(false);
   useRealtimeConnection();
 

@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Eye, EyeOff, Store, User } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { signUp, authClient } from "@/lib/auth-client";
+import { signUp, useSession, clearAccessTokenCache } from "@/lib/auth-client";
 import { resolvePostLoginRedirect } from "@/lib/post-login";
 import { validatePassword } from "@/constants";
 import { AuthShell, GoogleButton, FieldError } from "@/components/auth/auth-ui";
@@ -17,6 +17,7 @@ import type { Role } from "@/types";
 
 export default function SignUpPage() {
   const router = useRouter();
+  const { refetch } = useSession();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -45,9 +46,15 @@ export default function SignUpPage() {
       } as Parameters<typeof signUp.email>[0]);
       if (result.error) { setError(result.error.message ?? "Could not create your account."); return; }
       toast.success("Account created — welcome to PizzaHub!");
-      await authClient.getSession().catch(() => undefined);
+      // Same session/token synchronization as sign-in: fresh JWT for the new
+      // account, session atom settled via refetch, then replace navigation.
+      clearAccessTokenCache();
+      await refetch().catch(() => undefined);
       const dest = await resolvePostLoginRedirect(null);
-      router.push(dest);
+      // Same router-cache invalidation as sign-in (see sign-in page): drops
+      // any logged-out prefetch redirects for protected routes.
+      router.refresh();
+      router.replace(dest);
     } catch {
       setError("Could not create your account. Please try again.");
     } finally {

@@ -8,12 +8,13 @@ import { Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { signIn, authClient } from "@/lib/auth-client";
+import { signIn, useSession, clearAccessTokenCache } from "@/lib/auth-client";
 import { resolvePostLoginRedirect } from "@/lib/post-login";
 import { AuthShell, GoogleButton, FieldError } from "@/components/auth/auth-ui";
 
 function SignInForm() {
   const router = useRouter();
+  const { refetch } = useSession();
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get("callbackUrl");
   const [email, setEmail] = useState("");
@@ -31,11 +32,20 @@ function SignInForm() {
       const result = await signIn.email({ email: email.trim(), password });
       if (result.error) { setError(result.error.message ?? "Invalid email or password."); return; }
       toast.success("Welcome back to PizzaHub!");
-      // Synchronize the client session atom before navigating so route
-      // guards see the authenticated session on the first attempt.
-      await authClient.getSession().catch(() => undefined);
+      // Invalidate any cached JWT from a previous account, then synchronize
+      // the client session atom (refetch sets it; a bare getSession() call
+      // does not) before navigating so route guards see the authenticated
+      // session — with the new account's identity — on the first attempt.
+      clearAccessTokenCache();
+      await refetch().catch(() => undefined);
       const dest = await resolvePostLoginRedirect(callbackUrl);
-      router.push(dest);
+      // Invalidate the router cache before navigating: footer/menu links
+      // prefetch protected routes while logged out, and the proxy's redirect
+      // response for those prefetches gets cached — a soft navigation to the
+      // prefetched target would then replay the cached sign-in redirect
+      // instead of fetching the dashboard with the new session cookie.
+      router.refresh();
+      router.replace(dest);
     } catch {
       setError("Could not sign in. Please check your connection and try again.");
     } finally {

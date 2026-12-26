@@ -35,7 +35,10 @@ export function MenuCard({ item, index = 0 }: { item: MenuItem; index?: number }
       </CardContent>
       <CardFooter className="px-4 pb-4 pt-0">
         <Button asChild className="w-full">
-          <Link href={`/menu/${item._id}`}>View Details</Link>
+          {/* prefetch disabled: /menu/* is proxy-protected; a logged-out prefetch
+              would cache the proxy's sign-in redirect and break post-login
+              soft navigation back to this item (see footer note). */}
+          <Link href={`/menu/${item._id}`} prefetch={false}>View Details</Link>
         </Button>
       </CardFooter>
     </Card>
