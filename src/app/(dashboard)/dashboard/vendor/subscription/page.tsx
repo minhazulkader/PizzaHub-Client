@@ -12,7 +12,7 @@ import { formatDate } from "@/lib/utils";
 import type { Transaction } from "@/types";
 
 interface PlanInfo {
-  plans: Record<string, { id: string; name: string; features: string[] }>;
+  plans: Record<string, { id: string; name: string; features: string[]; price?: string | null; amount?: number; currency?: string; billing?: string }>;
   premiumConfigured: boolean;
 }
 interface MySub { subscriptionPlan: string; subscriptionExpiresAt: string | null; isPremium: boolean; premiumConfigured: boolean }
@@ -69,7 +69,7 @@ export default function VendorSubscriptionPage() {
             <ul className="space-y-2 text-sm">
               {plans.plans.free.features.map((f) => <li key={f} className="flex gap-2"><Check className="mt-0.5 h-4 w-4 text-green-600" />{f}</li>)}
             </ul>
-            <p className="text-sm text-muted-foreground">Your current plan{premium ? " (downgrade via Stripe cancellation)" : ""}.</p>
+            <p className="text-sm text-muted-foreground">Your current plan.</p>
           </CardContent>
         </Card>
 
@@ -81,8 +81,12 @@ export default function VendorSubscriptionPage() {
             <ul className="space-y-2 text-sm">
               {plans.plans.premium.features.map((f) => <li key={f} className="flex gap-2"><Check className="mt-0.5 h-4 w-4 text-green-600" />{f}</li>)}
             </ul>
+            <p className="text-base font-semibold">
+              {plans.plans.premium.price ?? "$70 USD"}
+              <span className="ml-2 text-sm font-normal text-muted-foreground">{plans.plans.premium.billing ?? "One-time payment"}</span>
+            </p>
             {premium ? (
-              <p className="text-sm font-medium text-green-700 dark:text-green-400">Premium is active on your account. Manage or cancel it from your Stripe receipt emails.</p>
+              <p className="text-sm font-medium text-green-700 dark:text-green-400">Premium is active on your account (one-time payment — no recurring billing).</p>
             ) : plans.premiumConfigured ? (
               <Button onClick={() => void upgrade()} disabled={busy} className="w-full">
                 {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Crown className="mr-2 h-4 w-4" />}
