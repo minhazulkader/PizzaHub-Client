@@ -83,6 +83,24 @@ export function BrowseMenuClient() {
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   }, [search, category, location, sort, pathname, router]);
 
+  // Sync state when the URL changes externally (category-card links while
+  // already on this page, browser back/forward). Our own replace writes
+  // above produce params equal to current state, so this is a no-op then.
+  const urlSearch = searchParams.get("search") ?? "";
+  const urlLocation = searchParams.get("location") ?? "";
+  const rawCategory = searchParams.get("category") ?? "all";
+  const urlCategory = rawCategory === "all" || (CATEGORIES as readonly string[]).includes(rawCategory) ? rawCategory : "all";
+  const rawSort = searchParams.get("sort") ?? "newest";
+  const urlSort = SORTS.some((s) => s.value === rawSort) ? rawSort : "newest";
+  useEffect(() => {
+    let changed = false;
+    if (urlSearch !== search) { setSearch(urlSearch); setSearchInput(urlSearch); changed = true; }
+    if (urlLocation !== location) { setLocation(urlLocation); setLocationInput(urlLocation); changed = true; }
+    if (urlCategory !== category) { setCategory(urlCategory); changed = true; }
+    if (urlSort !== sort) { setSort(urlSort); changed = true; }
+    if (changed) setPage(1);
+  }, [urlSearch, urlLocation, urlCategory, urlSort, search, location, category, sort]);
+
   function applySearch(e: React.FormEvent) {
     e.preventDefault();
     setSearch(searchInput.trim());

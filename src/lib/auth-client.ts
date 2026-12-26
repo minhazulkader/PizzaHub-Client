@@ -17,6 +17,8 @@ let cachedToken: { token: string; expiresAtMs: number } | null = null;
  */
 export function clearAccessTokenCache() {
   cachedToken = null;
+  tokenGeneration++;
+  tokenFlight = null;
 }
 
 export async function signOut(...args: Parameters<typeof authClient.signOut>) {
@@ -39,20 +41,38 @@ function tokenExpiryMs(token: string): number {
  * GET /api/auth/token is the JWT plugin'sofficial endpoint; the session
  * cookie authenticates this call.
  */
+let tokenFlight: Promise<string | null> | null = null;
+let tokenGeneration = 0;
+
 export async function getAccessToken(): Promise<string | null> {
   // JWTs live 15 minutes; reuse the cached token until shortly before its
   // expiry instead of hitting /api/auth/token on every API call.
   if (cachedToken && cachedToken.expiresAtMs - Date.now() > 60000) {
     return cachedToken.token;
   }
-  try {
-    const res = await fetch("/api/auth/token", { credentials: "include", cache: "no-store" });
-    if (!res.ok) return null;
-    const json = (await res.json()) as { token?: string };
-    if (!json.token) return null;
-    cachedToken = { token: json.token, expiresAtMs: tokenExpiryMs(json.token) };
-    return json.token;
-  } catch {
-    return null;
-  }
+  // Dedupe concurrent callers (several components fetch /users/me on mount)
+  // onto a single in-flight token request.
+  if (tokenFlight) return tokenFlight;
+  const generation = tokenGeneration;
+  const holder: { p: Promise<string | null> | null } = { p: null };
+  holder.p = (async () => {
+    try {
+      const res = await fetch("/api/auth/token", { credentials: "include", cache: "no-store" });
+      if (!res.ok) return null;
+      const json = (await res.json()) as { token?: string };
+      if (!json.token) return null;
+      // Don't cache if the cache was invalidated (sign-in/account switch)
+      // while this request was in flight — it may hold the previous token.
+      if (generation === tokenGeneration) {
+        cachedToken = { token: json.token, expiresAtMs: tokenExpiryMs(json.token) };
+      }
+      return json.token;
+    } catch {
+      return null;
+    } finally {
+      if (tokenFlight === holder.p) tokenFlight = null;
+    }
+  })();
+  tokenFlight = holder.p;
+  return holder.p;
 }

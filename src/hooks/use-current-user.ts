@@ -6,6 +6,20 @@ import { api } from "@/lib/api-client";
 import type { User } from "@/types";
 import type { RealtimeEventDetail } from "./use-realtime";
 
+// Module-level in-flight dedupe: Navbar, MobileBottomNav and the dashboard
+// shell each mount this hook, and without sharing they fire one /users/me
+// request per instance on the same page load. Keyed by user id so an account
+// switch never reuses another account's flight.
+let meFlight: { key: string; promise: Promise<User> } | null = null;
+function fetchMeShared(userId: string): Promise<User> {
+  if (meFlight && meFlight.key === userId) return meFlight.promise;
+  const promise = api.get<User>("/users/me").finally(() => {
+    if (meFlight?.promise === promise) meFlight = null;
+  });
+  meFlight = { key: userId, promise };
+  return promise;
+}
+
 interface SessionUser {
   id?: string;
   _id?: string;
@@ -35,7 +49,7 @@ export function useCurrentUser() {
     }
     let cancelled = false;
     setLoadingDb(true);
-    api.get<User>("/users/me")
+    fetchMeShared(userId)
       .then((u) => { if (!cancelled) setDbUser(u); })
       .catch(() => { if (!cancelled) setDbUser(null); })
       .finally(() => { if (!cancelled) setLoadingDb(false); });
